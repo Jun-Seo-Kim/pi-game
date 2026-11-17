@@ -58,8 +58,10 @@ def equip_tool(d, i, x, y):   #장비칸 별 도구
         for dx in (8, 18, 28):
             d.ellipse((x + dx - 3, y + 8, x + dx + 3, y + 14), fill=WATER)
 
-def bottom_display(d, tool_cursor, selected_tool): #아래쪽 장비창, 고르기 전 노란색, 고르면 초록색
+def bottom_display(d, tool_cursor, selected_tool, sprinkler): #아래쪽 장비창, 고르기 전 노란색, 고르면 초록색
     for i in range(4):
+        if i == 3 and sprinkler == 0:
+            continue
         x = SIDE + i * 40 + 2
         y = TOP_FIELD + MAIN_FIELD + 7
         d.rectangle((x, y, x + 35, y + 35), fill = EQUIP)
@@ -106,7 +108,15 @@ def leftside_display(d, day_n):    #왼쪽 공백
     x = (SIDE - d.textlength(num, font = FONT)) // 2
     d.text((x, top + 2 * day_gap + num_gap), num, font = FONT, fill = TEXT)
 
-def field_display(grid, money, debt, day_n, field_cursor, tool_cursor, selected_tool):  #
+def  field_display(state):  #한 곳에 정리
+    grid = state["grid"]
+    if state["mode"] == "field":
+        field_cursor = state["cursor"]
+        tool_cursor = None
+    else:
+        field_cursor = None
+        tool_cursor = state["tool_cursor"]
+    
     img = Image.new("RGB", (W, H), BACKGROUND)
     d = ImageDraw.Draw(img)
     cell = MAIN_FIELD // grid
@@ -116,13 +126,13 @@ def field_display(grid, money, debt, day_n, field_cursor, tool_cursor, selected_
         for col in range(grid):
             x = left + col*cell
             y = TOP_FIELD + row*cell
-
             d.rectangle((x, y, x + cell - 3, y + cell - 3), fill = START)
+            if field_cursor == (row, col):
+                draw_cursor(d, x - 1, y - 1, x + cell - 2, y + cell - 2)
     
-    
-    topbar_display(d, money, debt)
-    leftside_display(d, day_n)
-    bottom_display(d, selected_tool, tool_cursor)
+    topbar_display(d, state["money"], state["debt"])
+    leftside_display(d, state["day_n"])
+    bottom_display(d, tool_cursor, state["selected_tool"], state["sprinkler"])
     rightside_display(d, tool_cursor)
 
     return img
