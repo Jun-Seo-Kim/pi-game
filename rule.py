@@ -11,6 +11,7 @@ def start_con():    #시작 상태
         "tool_cursor": 0,
         "selected_tool": 0,
         "sprinkler": 0,   #스프링클러 없는 상태.
+        "ground": [[config.G_NONE] * config.GRID_E for _ in range(config.GRID_E)], #땅 
     }
 
 def last_tool(state):    # 스프링클러 구매 했으면 마지막 칸 장비가 스프링클러, 미구매시 물뿌리개임. 
@@ -64,3 +65,9 @@ def button_b(state):  #장비 고르기
         if t <= 3:
             state["selected_tool"] = t  #초록 테두리 옮김
             state["mode"] = "field"
+    else:
+        row, col = state["cursor"]
+        tool = state["selected_tool"]
+        if tool == 0:
+            if state["ground"][row][col] == config.G_NONE:
+                state["ground"][row][col] = config.G_TILLED

@@ -1,6 +1,7 @@
 import board, digitalio
 from PIL import Image, ImageDraw, ImageFont # ImageFont: 기본 글꼴 가독성이 별로라 넣음
 from adafruit_rgb_display import st7789
+import config
 
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14)
 
@@ -18,6 +19,7 @@ CHOOSE = (80, 220, 100) #장비 선택
 PLANT = (255, 150, 0) #심었을 때 땅 색
 WATER = (90, 170, 255) #물 줬을 때 땅 색
 GOLD = (210, 170, 60) #돈주머니
+TILLED = (90, 60, 30) #괭이로 땅 갈았을 때
 
 def init_lcd():
     cs  = digitalio.DigitalInOut(board.CE0)
@@ -126,7 +128,15 @@ def  field_display(state):  #한 곳에 정리
         for col in range(grid):
             x = left + col*cell
             y = TOP_FIELD + row*cell
-            d.rectangle((x, y, x + cell - 3, y + cell - 3), fill = START)
+
+            tile = state["ground"][row][col]
+            if tile == config.G_TILLED:
+                color = TILLED
+            else:
+                color = START
+            d.rectangle((x, y, x + cell - 3, y + cell - 3), fill = color)
+            
+            
             if field_cursor == (row, col):
                 draw_cursor(d, x - 1, y - 1, x + cell - 2, y + cell - 2)
     
