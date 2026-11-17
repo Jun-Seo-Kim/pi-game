@@ -6,6 +6,8 @@ import os
 
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14)
 POSSESS = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11) #소지한 씨앗 개수 표시
+KO = ImageFont.truetype("/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc", 11, index = 1)
+LABEL = ImageFont.truetype("/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc", 14, index = 1) #폰트 크기 조정
 
 ASSET_DIR = os.path.join(os.path.dirname(__file__), "assets")
 
@@ -124,6 +126,60 @@ def seed_display(img, d, state):  #씨앗 장비창에서 심을 작물 고르�
         if i == state["crop_seed"]:  #노랑 테두리
             draw_cursor(d, x, y, x + 35, y + 35, SELECT, 2)
 
+def store_display(img, d, state):  #상점
+    d.rectangle((0, 0, W, H), fill = BACKGROUND)
+    topbar_display(d, state["money"], state["debt"])
+    r_cursor, c_cursor = state["store_cursor"]
+    for row in range(3):
+        n = 4 if row == 0 else 3
+        y = 34 + row * 54
+        names = ["씨앗:", "밭:", "양동이:"]
+        d.text((2, y + 10), names[row], font = LABEL, fill = TEXT) #폰트 크기 키움
+        for col in range(n):
+            x = (W - n * 40) // 2 + col * 40 + 2
+            icon = None 
+            label = ""
+            price = ""
+            owned = False
+            show = True
+            if row == 0:
+                show = state["grid"] >= config.CROP_UNLOCK[col]
+                if show:
+                    icon = ICONS["seed" + str(col)]
+                    price = str(config.SEED_PRICE[col])
+
+            elif row == 1:
+                size = 4 + col
+                label = str(size) + "x" + str(size)
+                price = str(config.GRID_PRICE[col])
+                owned = state["grid"] >= size
+            else: 
+                size = 4 + col
+                icon = ICONS["bucket" + str(col + 1)]
+                price = str(config.BUCKET_PRICE[col])
+                owned = state["bucket"] >= size
+
+            if owned: 
+                d.rectangle((x, y, x + 35, y + 35), fill = START)
+            else:
+                d.rectangle((x, y, x + 35, y + 35), fill = EQUIP)
+            if icon: 
+                img.paste(icon, (x + (36 - icon.width) // 2, y + (36 - icon.height) // 2), icon)
+            if label: 
+                d.text((x + 18 - d.textlength(label, font = POSSESS) // 2, y + 12), label, font = POSSESS, fill = TEXT)
+            if show: 
+                if owned: 
+                    t = "구매 완료"
+                    f = KO
+                else: 
+                    t = price
+                    f = POSSESS
+                d.text((x + 18 - d.textlength(t, font = f) // 2, y + 37), t, font = f, fill = TEXT)
+            if(row, col) == (r_cursor, c_cursor):
+                draw_cursor(d, x, y, x + 35, y + 35)
+        msg = "조이스틱중앙: 정보  #5: 닫기  #6: 구매"
+        d.text(((W - d.textlength(msg, font = KO)) // 2, 214), msg, font = KO, fill = TEXT)
+
 def rightside_display(img, d, tool_cursor):  #오른쪽 공백
     cx = W - SIDE // 2 
     store = TOP_FIELD + 40    #상점 
@@ -202,6 +258,9 @@ def  field_display(state):  #한 곳에 정리
 
     if state["mode"] == "crop":
         seed_display(img, d, state)
+
+    if state["mode"] == "store":
+        store_display(img, d, state)
 
     return img
 

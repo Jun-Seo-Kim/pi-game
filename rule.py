@@ -18,6 +18,7 @@ def start_con():    #시작 상태
         "watering": [[False] * 6 for _ in range(6)],
         "harvest": [[0] * 6 for _ in range(6)], #수확일수
         "crop_seed": 0, #씨앗 칸에서 작물 고르기
+        "store_cursor": (0, 0)
     }
 
 def last_tool(state):  # 양동이 구매 했으면 마지막 칸 장비가 양동이, 미구매시 물뿌리개임. 
@@ -62,6 +63,9 @@ def joystick(state, key):   #조이스틱 조작
             elif key == "left":
                 t = last_tool(state)
         state["tool_cursor"] = t
+
+    elif state["mode"] == "store":
+        pass
     
     else: #심을 씨앗 고르기
         c = state["crop_seed"]
@@ -72,6 +76,10 @@ def joystick(state, key):   #조이스틱 조작
         state["crop_seed"] = c
 
 def button_a(state):  #밭 / 장비창 전환
+    if state["mode"] == "store":
+        state["mode"] = "tools"
+        return
+        
     if state["mode"] == "field":
         state["mode"] = "tools"
         state["tool_cursor"] = state["selected_tool"]
@@ -93,11 +101,18 @@ def button_b(state):  #장비 고르기
         elif t == 4:
             next_day(state) # 다음 날 이동. 
 
+        elif t == 5:
+            state["mode"] = "store"
+            state["store_cursor"] = (0, 0)
+
     elif state["mode"] == "crop":
         c = state["crop_seed"]
         if crop_unlocked(state, c):  #해금 안 한 작물 선택 못하게 함
             state["selected_crop"] = c
             state["mode"] = "field"
+
+    elif state["mode"] == "store":
+        pass
 
     else:
         row, col = state["cursor"]
