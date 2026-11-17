@@ -16,6 +16,7 @@ def start_con():    #시작 상태
         "selected_crop": 0, #시작 작물(감자)
         "seed": [9, 0, 0, 0], #시작 작물 개수 
         "watering": [[False] * 6 for _ in range(6)],
+        "harvest": [[0] * 6 for _ in range(6)], #수확일수
     }
 
 def last_tool(state):    # 스프링클러 구매 했으면 마지막 칸 장비가 스프링클러, 미구매시 물뿌리개임. 
@@ -69,6 +70,9 @@ def button_b(state):  #장비 고르기
         if t <= 3:
             state["selected_tool"] = t  #초록 테두리 옮겨짐
             state["mode"] = "field"
+        elif t == 4:
+            next_day(state) # 다음 날 이동. 
+
     else:
         row, col = state["cursor"]
         tool = state["selected_tool"]
@@ -87,3 +91,20 @@ def button_b(state):  #장비 고르기
         elif tool == 2:
             if state["ground"][row][col] == config.G_SEED:
                 state["watering"][row][col] = True
+
+def next_day(state): #침대버튼, 다음날 이동
+    for row in range(config.GRID_E):
+        for col in range(config.GRID_E):
+            tile = state["ground"][row][col]
+            if tile == config.G_TILLED:
+                state["ground"][row][col] = config.G_NONE
+            elif tile == config.G_SEED and state["watering"][row][col]:  
+                state["harvest"][row][col] += 1 #작물 판매금 추가. 
+                c = state["crop"][row][col] 
+                if state["harvest"][row][col] >= config.CROP_DAYS[c]:
+                    state["money"] += config.CROP_PRICE[c]
+                    state["ground"][row][col] = config.G_NONE
+                    state["crop"][row][col] = None
+                    state["harvest"][row][col] = 0
+            state["watering"][row][col] = False #다음 날로 이동하면 물 다시 줘야하는 상태(씨앗 심은 상태까진 유지)
+    state["day_n"] += 1
