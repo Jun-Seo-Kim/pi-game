@@ -5,6 +5,7 @@ import config
 import os
 
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14)
+POSSESS = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11) #소지한 씨앗 개수 표시
 
 ASSET_DIR = os.path.join(os.path.dirname(__file__), "assets")
 
@@ -22,13 +23,20 @@ def trim_icon(icon, h):  # 이미지 투명 여백 제거
 
 ICONS = {
     "hoe": load_icon("tool_homie"),
-    "seed": load_icon("crop_seed"),
     "water": load_icon("tool_water"),
     "bucket1": load_icon("tool_bronze_bucket"),
     "bucket2": load_icon("tool_silver_bucket"),
     "bucket3": load_icon("tool_gold_bucket"),
     "store": load_icon("tool_store"),
-    "sleep": trim_icon(load_icon("tool_bed"), 32) #유독 이미지가 작았음
+    "sleep": trim_icon(load_icon("tool_bed"), 32), #유독 이미지가 작았음
+    "potato": load_icon("crop_potato"),
+    "straw_b": load_icon("crop_strawberry"),
+    "corn": load_icon("crop_corn"),
+    "s_muscat": load_icon("crop_shinemuscat"),
+    "seed0": load_icon("shop_seed_potato"),
+    "seed1": load_icon("shop_seed_straw"),
+    "seed2": load_icon("shop_seed_corn"),
+    "seed3": load_icon("shop_seed_muscat"),
 }
 
 W = H = 240
@@ -72,11 +80,11 @@ def topbar_display(d, money, debt):   #맨 윗 줄
     x = (W - d.textlength(text, font = FONT)) // 2
     d.text((x, 10), text, font = FONT, fill = TEXT)
 
-def equip_tool(img, i, x, y, bucket):   #장비칸 별 도구
+def equip_tool(img, i, x, y, bucket, crop):   #장비칸 별 도구
     if i == 0:   # 괭이
         icon = ICONS["hoe"]
-    elif i == 1:    # 씨앗 
-        icon = ICONS["seed"]
+    elif i == 1:    # 씨앗 + 작물 선택
+        icon = ICONS["seed" + str(crop)]
     elif i == 2:    # 물뿌리개 
         icon = ICONS["water"]
     elif i == 3:    # 양동이
@@ -84,17 +92,36 @@ def equip_tool(img, i, x, y, bucket):   #장비칸 별 도구
     
     img.paste(icon, (x + (36 - icon.width) // 2, y + (36 - icon.height) // 2), icon)
     
-def bottom_display(img, d, tool_cursor, selected_tool, bucket): #아래쪽 장비창, 고르기 전 노란색, 고르면 초록색
+def bottom_display(img, d, tool_cursor, selected_tool, bucket, seed_possess, crop): #아래쪽 장비창, 고르기 전 노란색, 고르면 초록색
     for i in range(4):
         if i == 3 and bucket == 0:
             continue
         x = SIDE + i * 40 + 2
         y = TOP_FIELD + MAIN_FIELD + 7
         d.rectangle((x, y, x + 35, y + 35), fill = EQUIP)
-        equip_tool(img, i, x, y, bucket)
+        equip_tool(img, i, x, y, bucket, crop)
         if i == selected_tool:
             draw_cursor(d, x, y, x + 35, y + 35, CHOOSE, 1)
         if i == tool_cursor:
+            draw_cursor(d, x, y, x + 35, y + 35, SELECT, 2)
+        if i == 1:
+            n = str(seed_possess)
+            d.text((x + 34 - d.textlength(n, font = POSSESS), y + 21), n, font = POSSESS, fill = TEXT, stroke_width = 1, stroke_fill = BACKGROUND)
+
+def seed_display(img, d, state):  #씨앗 장비창에서 심을 작물 고르는 새끼 장비창(?) 정도로 이해하면 될듯
+    crops = ["potato", "straw_b", "corn", "s_muscat"] #칸 순서
+    y = TOP_FIELD + MAIN_FIELD - 40
+    for i in range(4):
+        x = SIDE + i * 40 + 2
+        d.rectangle((x, y, x + 35, y + 35), fill = EQUIP)
+        if state["grid"] >= config.CROP_UNLOCK[i]:  #특정 작물 상점에 뜨면 같이 그 칸에 나타남
+            icon = ICONS[crops[i]]
+            img.paste(icon, (x + 10, y + 2), icon)
+            n = str(state["seed"][i])
+            d.text((x + 18 - d.textlength(n, font = POSSESS) // 2, y + 18), n, font = POSSESS, fill = TEXT)
+        if i == state["selected_crop"]:  #초록 테두리
+            draw_cursor(d, x, y, x + 35, y + 35, CHOOSE, 1)
+        if i == state["crop_seed"]:  #노랑 테두리
             draw_cursor(d, x, y, x + 35, y + 35, SELECT, 2)
 
 def rightside_display(img, d, tool_cursor):  #오른쪽 공백
@@ -170,8 +197,11 @@ def  field_display(state):  #한 곳에 정리
     
     topbar_display(d, state["money"], state["debt"])
     leftside_display(d, state["day_n"])
-    bottom_display(img, d, tool_cursor, state["selected_tool"], state["bucket"])
+    bottom_display(img, d, tool_cursor, state["selected_tool"], state["bucket"], state["seed"][state["selected_crop"]], state["selected_crop"])
     rightside_display(img, d, tool_cursor)
+
+    if state["mode"] == "crop":
+        seed_display(img, d, state)
 
     return img
 

@@ -17,12 +17,17 @@ def start_con():    #시작 상태
         "seed": [9, 0, 0, 0], #시작 작물 개수 
         "watering": [[False] * 6 for _ in range(6)],
         "harvest": [[0] * 6 for _ in range(6)], #수확일수
+        "crop_seed": 0, #씨앗 칸에서 작물 고르기
     }
 
-def last_tool(state):    # 스프링클러 구매 했으면 마지막 칸 장비가 스프링클러, 미구매시 물뿌리개임. 
+def last_tool(state):  # 양동이 구매 했으면 마지막 칸 장비가 양동이, 미구매시 물뿌리개임. 
     if state["bucket"] > 0:
         return 3
     return 2 
+
+def crop_unlocked(state, c): #작물 해금 규칙
+    return state["grid"] >= config.CROP_UNLOCK[c]
+
 
 def joystick(state, key):   #조이스틱 조작
     if state["mode"] == "field":
@@ -37,25 +42,34 @@ def joystick(state, key):   #조이스틱 조작
         elif key == "right":
             col = min(col + 1, last)
         state["cursor"] = (row, col)
-    else:
+    
+    elif state["mode"] == "tools":
         t = state["tool_cursor"]
         if t <= 3:
             if key == "left":
                 t = max(t - 1, 0)
             elif key == "right":
-                 if t == last_tool(state):
+                if t == last_tool(state):
                     t = 4
-                 else: 
+                else: 
                     t = t + 1
 
-        else:     # 오른쪽 칸 조작
-            if key == "up":     
-                t = 5
-            elif key == "down":
+        else:   # 오른쪽 칸 조작
+            if key == "down":     
                 t = 4
+            elif key == "up":
+                t = 5
             elif key == "left":
                 t = last_tool(state)
         state["tool_cursor"] = t
+    
+    else: #심을 씨앗 고르기
+        c = state["crop_seed"]
+        if key == "left":
+            c = max(c - 1, 0)
+        elif key == "right":
+            c = min(c + 1, 3)
+        state["crop_seed"] = c
 
 def button_a(state):  #밭 / 장비창 전환
     if state["mode"] == "field":
@@ -69,9 +83,21 @@ def button_b(state):  #장비 고르기
         t = state["tool_cursor"]
         if t <= 3:
             state["selected_tool"] = t  #초록 테두리 옮겨짐
-            state["mode"] = "field"
+            
+            if t == 1:    # 추가된 조건(씨앗 고르기)
+                state["mode"] = "crop"
+                state["crop_seed"] = state["selected_crop"]
+            else:
+                state["mode"] = "field"
+
         elif t == 4:
             next_day(state) # 다음 날 이동. 
+
+    elif state["mode"] == "crop":
+        c = state["crop_seed"]
+        if crop_unlocked(state, c):  #해금 안 한 작물 선택 못하게 함
+            state["selected_crop"] = c
+            state["mode"] = "field"
 
     else:
         row, col = state["cursor"]
