@@ -2,8 +2,34 @@ import board, digitalio
 from PIL import Image, ImageDraw, ImageFont # ImageFont: 기본 글꼴 가독성이 별로라 넣음
 from adafruit_rgb_display import st7789
 import config
+import os
 
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14)
+
+ASSET_DIR = os.path.join(os.path.dirname(__file__), "assets")
+
+def load_icon(name, size = None):
+    icon = Image.open(os.path.join(ASSET_DIR, name + ".png")).convert("RGBA")
+
+    if size:
+        icon = icon.resize((size, size), Image.NEAREST)
+    return icon
+
+def trim_icon(icon, h):  # 이미지 투명 여백 제거 
+    icon = icon.crop(icon.getbbox())
+    w = icon.width * h // icon.height
+    return icon.resize((w, h), Image.NEAREST)
+
+ICONS = {
+    "hoe": load_icon("tool_homie"),
+    "seed": load_icon("crop_seed"),
+    "water": load_icon("tool_water"),
+    "bucket1": load_icon("tool_bronze_bucket"),
+    "bucket2": load_icon("tool_silver_bucket"),
+    "bucket3": load_icon("tool_gold_bucket"),
+    "store": load_icon("tool_store"),
+    "sleep": trim_icon(load_icon("tool_bed"), 32) #유독 이미지가 작았음
+}
 
 W = H = 240
 MAIN_FIELD = 160
@@ -20,6 +46,7 @@ PLANT = (255, 150, 0) #심었을 때 땅 색
 WATER = (90, 170, 255) #물 줬을 때 땅 색
 GOLD = (210, 170, 60) #돈주머니
 TILLED = (90, 60, 30) #괭이로 땅 갈았을 때
+WATERED = (50, 80, 130) #땅에 물 줬을 때
 
 def init_lcd():
     cs  = digitalio.DigitalInOut(board.CE0)
@@ -45,53 +72,45 @@ def topbar_display(d, money, debt):   #맨 윗 줄
     x = (W - d.textlength(text, font = FONT)) // 2
     d.text((x, 10), text, font = FONT, fill = TEXT)
 
-def equip_tool(d, i, x, y):   #장비칸 별 도구
-     if i == 0:   # 괭이
-        d.line((x + 8, y + 28, x + 26, y + 8), fill=TEXT, width=3)
-        d.line((x + 20, y + 8, x + 30, y + 8), fill=TEXT, width=3)
-     elif i == 1:    # 씨앗 
-        for dx, dy in ((12, 24), (24, 24), (18, 12)):
-            d.ellipse((x + dx - 3, y + dy - 3, x + dx + 3, y + dy + 3), fill=PLANT)
-     elif i == 2:    # 물뿌리개 
-        d.polygon([(x + 18, y + 6), (x + 10, y + 20), (x + 26, y + 20)], fill=WATER)
-        d.ellipse((x + 10, y + 14, x + 26, y + 30), fill=WATER)
-     elif i == 3:    # 스프링클러 
-        d.rectangle((x + 14, y + 22, x + 22, y + 30), fill=TEXT)
-        for dx in (8, 18, 28):
-            d.ellipse((x + dx - 3, y + 8, x + dx + 3, y + 14), fill=WATER)
-
-def bottom_display(d, tool_cursor, selected_tool, sprinkler): #아래쪽 장비창, 고르기 전 노란색, 고르면 초록색
+def equip_tool(img, i, x, y, bucket):   #장비칸 별 도구
+    if i == 0:   # 괭이
+        icon = ICONS["hoe"]
+    elif i == 1:    # 씨앗 
+        icon = ICONS["seed"]
+    elif i == 2:    # 물뿌리개 
+        icon = ICONS["water"]
+    elif i == 3:    # 양동이
+        icon = ICONS["bucket" + str(bucket - 3)]
+    
+    img.paste(icon, (x + (36 - icon.width) // 2, y + (36 - icon.height) // 2), icon)
+    
+def bottom_display(img, d, tool_cursor, selected_tool, bucket): #아래쪽 장비창, 고르기 전 노란색, 고르면 초록색
     for i in range(4):
-        if i == 3 and sprinkler == 0:
+        if i == 3 and bucket == 0:
             continue
         x = SIDE + i * 40 + 2
         y = TOP_FIELD + MAIN_FIELD + 7
         d.rectangle((x, y, x + 35, y + 35), fill = EQUIP)
-        equip_tool(d, i, x, y)
+        equip_tool(img, i, x, y, bucket)
         if i == selected_tool:
             draw_cursor(d, x, y, x + 35, y + 35, CHOOSE, 1)
         if i == tool_cursor:
             draw_cursor(d, x, y, x + 35, y + 35, SELECT, 2)
 
-def rightside_display(d, tool_cursor):  #오른쪽 공백
+def rightside_display(img, d, tool_cursor):  #오른쪽 공백
     cx = W - SIDE // 2 
     store = TOP_FIELD + 40    #상점 
     next_day = TOP_FIELD + 120   #다음 날 이동
 
     if tool_cursor == 4:
-        draw_cursor(d, cx - 17, store - 17, cx + 17, store + 17)
-    if tool_cursor == 5:
         draw_cursor(d, cx - 17, next_day - 17, cx + 17, next_day + 17)
+    if tool_cursor == 5:
+        draw_cursor(d, cx - 17, store - 17, cx + 17, store + 17)
 
-    d.ellipse((cx - 12, store - 8, cx + 12, store + 14), fill=GOLD)
-    d.polygon([(cx - 6, store - 8), (cx + 6, store - 8),
-               (cx + 9, store - 14), (cx - 9, store - 14)], fill=GOLD)
-    d.text((cx - d.textlength("$", font=FONT) // 2, store - 6), "$", font=FONT, fill=BACKGROUND)
-
-    d.text((cx - 14, next_day + 2), "z", font=FONT, fill=TEXT)
-    d.text((cx - 5, next_day - 6), "z", font=FONT, fill=TEXT)
-    d.text((cx + 4, next_day - 14), "z", font=FONT, fill=TEXT)
-
+    icon = ICONS["store"]
+    img.paste(icon, (cx - icon.width // 2, store - icon.height // 2), icon)
+    icon = ICONS["sleep"]
+    img.paste(icon, (cx - icon.width // 2, next_day - icon.height // 2), icon)
 
 
 def leftside_display(d, day_n):    #왼쪽 공백
@@ -130,20 +149,29 @@ def  field_display(state):  #한 곳에 정리
             y = TOP_FIELD + row*cell
 
             tile = state["ground"][row][col]
-            if tile == config.G_TILLED:
-                color = TILLED
-            else:
+            if tile == config.G_NONE:
                 color = START
+            elif state["watering"][row][col]:
+                color = WATERED
+            else:
+                color = TILLED
             d.rectangle((x, y, x + cell - 3, y + cell - 3), fill = color)
-            
+
+            if tile == config.G_SEED:
+                cx = x + (cell - 3) // 2
+                cy = y + (cell - 3) // 2
+                gap = cell // 6
+                r = max(2, cell // 14)
+                for dx, dy in ((-gap, gap), (gap, -gap)):  #숫자 하나만 고치면 모양 바꾸기 가능
+                    d.ellipse((cx + dx - r, cy + dy - r, cx + dx + r, cy + dy + r), fill = PLANT)
             
             if field_cursor == (row, col):
                 draw_cursor(d, x - 1, y - 1, x + cell - 2, y + cell - 2)
     
     topbar_display(d, state["money"], state["debt"])
     leftside_display(d, state["day_n"])
-    bottom_display(d, tool_cursor, state["selected_tool"], state["sprinkler"])
-    rightside_display(d, tool_cursor)
+    bottom_display(img, d, tool_cursor, state["selected_tool"], state["bucket"])
+    rightside_display(img, d, tool_cursor)
 
     return img
 
