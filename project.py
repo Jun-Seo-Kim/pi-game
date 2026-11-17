@@ -14,6 +14,8 @@ while True:
         rule.joystick(state, key)
     elif key == "a":
         rule.button_a(state)
+    elif key == "b":
+        rule.button_b(state)
 
     disp.image(display.field_display(state))
     time.sleep(0.15)

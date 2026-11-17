@@ -57,3 +57,10 @@ def button_a(state):  #밭 / 장비창 전환
         state["tool_cursor"] = state["selected_tool"]
     else:
         state["mode"] = "field"
+
+def button_b(state):  #장비 고르기
+    if state["mode"] == "tools":
+        t = state["tool_cursor"]
+        if t <= 3:
+            state["selected_tool"] = t  #초록 테두리 옮김
+            state["mode"] = "field"
