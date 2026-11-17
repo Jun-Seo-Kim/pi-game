@@ -4,7 +4,7 @@ def start_con():    #시작 상태
     return {
         "grid": config.GRID_S,
         "money": 0,
-        "debt": 50000,
+        "debt": 70000,
         "day_n": 1,
         "mode": "field",
         "cursor": (0, 0),
@@ -29,6 +29,10 @@ def last_tool(state):  # 양동이 구매 했으면 마지막 칸 장비가 양�
 def crop_unlocked(state, c): #작물 해금 규칙
     return state["grid"] >= config.CROP_UNLOCK[c]
 
+def store_cols(state, row):
+    if row == 0:
+        return state["grid"] - config.GRID_S + 1
+    return 3
 
 def joystick(state, key):   #조이스틱 조작
     if state["mode"] == "field":
@@ -65,7 +69,17 @@ def joystick(state, key):   #조이스틱 조작
         state["tool_cursor"] = t
 
     elif state["mode"] == "store":
-        pass
+        row, col = state["store_cursor"]
+        if key == "up":
+            row = max(row - 1, 0)
+        elif key == "down":
+            row = min(row + 1, 2)
+        elif key == "left":
+            col = max(col - 1, 0)
+        elif key == "right":
+            col = min(col + 1, store_cols(state, row) - 1)
+        col = min(col, store_cols(state, row) - 1)
+        state["store_cursor"] = (row, col       )
     
     else: #심을 씨앗 고르기
         c = state["crop_seed"]
@@ -112,7 +126,7 @@ def button_b(state):  #장비 고르기
             state["mode"] = "field"
 
     elif state["mode"] == "store":
-        pass
+        buy(state)
 
     else:
         row, col = state["cursor"]
@@ -129,23 +143,57 @@ def button_b(state):  #장비 고르기
                 state["crop"][row][col] = c
                 state["seed"][c] = state["seed"][c] - 1
 
-        elif tool == 2:
+        elif tool == 2: #물 뿌리기
             if state["ground"][row][col] == config.G_SEED:
                 state["watering"][row][col] = True
+
+        elif tool == 3: #양동이, 밭 어느 칸을 눌러도 좌측 상단부터 nxn 물 뿌려짐. 
+            n = min(state["bucket"], state["grid"])
+            for r in range(n):
+                for c in range(n):
+                    if state["ground"][r][c] != config.G_NONE:
+                        state["watering"][r][c] = True
 
 def next_day(state): #침대버튼, 다음날 이동
     for row in range(config.GRID_E):
         for col in range(config.GRID_E):
-            tile = state["ground"][row][col]
-            if tile == config.G_TILLED:
-                state["ground"][row][col] = config.G_NONE
-            elif tile == config.G_SEED and state["watering"][row][col]:  
-                state["harvest"][row][col] += 1 #작물 판매금 추가. 
-                c = state["crop"][row][col] 
+            if state["ground"][row][col] == config.G_SEED and state["watering"][row][col]:
+                state["harvest"][row][col] += 1
+                c = state["crop"][row][col]
                 if state["harvest"][row][col] >= config.CROP_DAYS[c]:
                     state["money"] += config.CROP_PRICE[c]
-                    state["ground"][row][col] = config.G_NONE
+                    state["ground"][row][col] = config.G_TILLED
                     state["crop"][row][col] = None
                     state["harvest"][row][col] = 0
             state["watering"][row][col] = False #다음 날로 이동하면 물 다시 줘야하는 상태(씨앗 심은 상태까진 유지)
     state["day_n"] += 1
+
+def buy(state): #물건 구매
+    row, col = state["store_cursor"]
+    if row == 0: #씨앗
+        price = config.SEED_PRICE[col]
+       
+        if state["money"] >= price:
+            state["money"] -= price
+            state["seed"][col] += 1
+
+    elif row == 1: #밭
+        size = 4 + col
+        price = config.GRID_PRICE[col]
+
+        if state["grid"] < size and state ["money"] >= price:
+            state["money"] -= price
+            state["grid"] = size
+            
+            for r in range(config.GRID_E): # 밭 확장시 갈아둔 땅 초기화
+                for c in range(config.GRID_E):
+                    if state["ground"][r][c] == config.G_TILLED:
+                        state["ground"][r][c] = config.G_NONE
+                        state["watering"][r][c] = False
+
+    else: #양동이
+        size = 4 + col
+        price = config.BUCKET_PRICE[col]
+        if state["bucket"] < size and state["money"] >= price:
+            state["money"] -= price
+            state["bucket"] = size
