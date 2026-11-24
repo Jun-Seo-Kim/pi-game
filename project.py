@@ -17,5 +17,10 @@ while True:
     elif key == "b":
         rule.button_b(state)
 
-    disp.image(display.field_display(state))
+    if state["mode"] == "title":
+        img = display.title_display()
+    else:
+        img = display.field_display(state)
+
+    disp.image(img) 
     time.sleep(0.15)

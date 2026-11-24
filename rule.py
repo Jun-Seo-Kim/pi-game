@@ -6,7 +6,7 @@ def start_con():    #시작 상태
         "money": 0,
         "debt": 1000000,
         "day_n": 1,
-        "mode": "field",
+        "mode": "title",
         "cursor": (0, 0),
         "tool_cursor": 0,
         "selected_tool": 0,
@@ -20,6 +20,7 @@ def start_con():    #시작 상태
         "crop_seed": 0, #씨앗 칸에서 작물 고르기
         "store_cursor": (0, 0),
         "bucket_use": 0,
+        "page": 0,
     }
 
 def last_tool(state):  # 양동이 구매 했으면 마지막 칸 장비가 양동이, 미구매시 물뿌리개임. 
@@ -91,6 +92,9 @@ def joystick(state, key):   #조이스틱 조작
         state["crop_seed"] = c
 
 def button_a(state):  #밭 / 장비창 전환
+    if state["mode"] == "title": #시작화면 고정
+        return
+    
     if state["mode"] == "store":
         state["mode"] = "tools"
         return
@@ -102,6 +106,10 @@ def button_a(state):  #밭 / 장비창 전환
         state["mode"] = "field"
 
 def button_b(state):  #장비 고르기
+    if state["mode"] == "title":
+        state["mode"] = "field"
+        return
+    
     if state["mode"] == "tools":
         t = state["tool_cursor"]
         if t <= 3:

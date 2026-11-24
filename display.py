@@ -8,6 +8,7 @@ FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 POSSESS = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11) #소지한 씨앗 개수 표시
 KO = ImageFont.truetype("/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc", 11, index = 1)
 LABEL = ImageFont.truetype("/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc", 14, index = 1) #폰트 크기 조정
+TITLE = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 40) #시작화면
 
 ASSET_DIR = os.path.join(os.path.dirname(__file__), "assets")
 
@@ -22,6 +23,39 @@ def trim_icon(icon, h):  # 이미지 투명 여백 제거
     icon = icon.crop(icon.getbbox())
     w = icon.width * h // icon.height
     return icon.resize((w, h), Image.NEAREST)
+
+def title_display():  #시작 화면 만들기
+    img = Image.new("RGB", (W,H), (110, 190, 235))
+    d = ImageDraw.Draw(img)
+    d.rectangle((0, 165, W, H), fill = TILLED)
+
+    y = 35
+    for title in ["Let's", "Farm!"]:
+        box = d.textbbox((0, 0), title, font = TITLE)
+        x = (W - (box[2] - box[0])) // 2
+
+        for dx in range(-3, 4):  #글자 테두리         
+            for dy in range(-3, 4):
+                d.text((x + dx, y + dy), title, font = TITLE, fill = (20, 100, 30)) #초록색
+        d.text((x, y), title, font = TITLE, fill = (90, 50, 20))
+
+        if title == "Let's":
+            x_L = x
+        y += 50
+
+    hoe = ICONS["hoe"].resize((ICONS["hoe"].width * 2, ICONS["hoe"].height * 2), Image.NEAREST)
+    img.paste(hoe, (x_L - 30, 5), hoe) #좌측 상단에 괭이 아이콘
+
+    for name, x in [("potato", 22), ("straw_b", 74), ("corn", 126), ("s_muscat", 178)]:   #작물 아이콘들 배치 
+        w, h = ICONS[name].size
+        icon = ICONS[name].resize((w * 2, h * 2), Image.NEAREST)
+        img.paste(icon, (x, 165 - icon.height), icon)
+
+    text = "B버튼: 시작"
+    box = d.textbbox((0, 0), text, font = KO)
+    d.text(((W - (box[2] - box[0])) // 2, 205), text, font = KO, fill = (255, 255, 255))
+
+    return img
 
 ICONS = {
     "hoe": load_icon("tool_homie"),
