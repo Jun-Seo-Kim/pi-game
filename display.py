@@ -9,6 +9,7 @@ POSSESS = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.t
 KO = ImageFont.truetype("/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc", 11, index = 1)
 LABEL = ImageFont.truetype("/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc", 14, index = 1) #폰트 크기 조정
 TITLE = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 40) #시작화면
+BIG = ImageFont.truetype("/usr/share/fonts/truetype/naver-d2coding/D2Coding-Ver1.3.2-20180524-all.ttc", 20, index=1)   #프롤로그, 엔딩용 글자 키움
 
 ASSET_DIR = os.path.join(os.path.dirname(__file__), "assets")
 
@@ -55,6 +56,39 @@ def title_display():  #시작 화면 만들기
     box = d.textbbox((0, 0), text, font = KO)
     d.text(((W - (box[2] - box[0])) // 2, 205), text, font = KO, fill = (255, 255, 255))
 
+    return img
+
+def text_display(lines, footer = "B: 다음"):  
+    img = Image.new("RGB", (W, H), (30, 25, 20))
+    d = ImageDraw.Draw(img)
+
+    y = (H - len(lines) * 34) // 2   #줄 수에 맞춰 세로 가운데
+    for line in lines:
+        box = d.textbbox((0, 0), line, font = BIG)
+        x = (W - (box[2] - box[0])) // 2
+        d.text((x, y), line, font = BIG, fill = TEXT)
+        y += 34
+
+    d.text((150, 215), footer, font = KO, fill = (160, 160, 160))
+    return img
+
+def operate_display(state):   #조작법 및 기본적인 게임 설명
+    img = field_display(state)          
+    d = ImageDraw.Draw(img)
+
+    lines = config.OPERATE[state["page"]]
+    y = 70
+    for line in lines:
+        box = d.textbbox((0, 0), line, font = LABEL)
+        x = (W - (box[2] - box[0])) // 2
+
+        for dx in range(-1, 2):          #검은 테두리
+            for dy in range(-1, 2):
+                d.text((x + dx, y + dy), line, font = LABEL, fill = (0, 0, 0))
+        d.text((x, y), line, font = LABEL, fill = (255, 255, 255))
+        y += 28
+    
+    d.text((150, 175), "B: 다음", font = KO, fill = (255, 255, 255))
     return img
 
 ICONS = {

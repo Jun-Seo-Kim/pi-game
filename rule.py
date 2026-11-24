@@ -3,8 +3,8 @@ import config
 def start_con():    #시작 상태
     return {
         "grid": config.GRID_S,
-        "money": 0,
-        "debt": 1000000,
+        "money": 100001,
+        "debt": 100000,
         "day_n": 1,
         "mode": "title",
         "cursor": (0, 0),
@@ -37,6 +37,8 @@ def store_cols(state, row):
     return 3
 
 def joystick(state, key):   #조이스틱 조작
+    if state["mode"] in ("title", "prologue", "operate", "ending"):
+        return
     if state["mode"] == "field":
         row, col = state["cursor"]
         last = state["grid"] - 1
@@ -92,7 +94,7 @@ def joystick(state, key):   #조이스틱 조작
         state["crop_seed"] = c
 
 def button_a(state):  #밭 / 장비창 전환
-    if state["mode"] == "title": #시작화면 고정
+    if state["mode"] in ("title", "prologue", "operate", "ending"):
         return
     
     if state["mode"] == "store":
@@ -105,9 +107,29 @@ def button_a(state):  #밭 / 장비창 전환
     else:
         state["mode"] = "field"
 
-def button_b(state):  #장비 고르기
+def button_b(state):  
     if state["mode"] == "title":
-        state["mode"] = "field"
+        state["mode"] = "prologue"
+        state["page"] = 0
+        return
+   
+    if state["mode"] == "prologue":
+        state["page"] += 1
+        if state["page"] >= len(config.PROLOGUE):
+            state["mode"] = "operate"
+            state["page"] = 0
+        return
+    
+    if state["mode"] == "operate":
+        state["page"] += 1
+        if state["page"] >= len(config.OPERATE):
+            state["mode"] = "field"
+        return
+    
+    if state["mode"] == "ending":
+        state["page"] += 1
+        if state["page"] >= 2:
+            state.update(start_con())   #처음부터 다시 시작
         return
     
     if state["mode"] == "tools":
@@ -172,6 +194,12 @@ def button_b(state):  #장비 고르기
                 state["bucket_use"] += 1    
 
 def next_day(state): #침대버튼, 다음날 이동
+    print(state["money"], state["debt"], state["mode"])
+    if state["money"] >= state["debt"]: #엔딩조건
+        state["mode"] =  "ending"
+        state["page"] = 0
+        return
+
     planted = False #씨앗 안 심어져 있음
     for row in range(config.GRID_E):
         for col in range(config.GRID_E):
