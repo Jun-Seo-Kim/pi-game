@@ -169,7 +169,7 @@ def store_display(img, d, state):  #상점
                 d.text((x + 18 - d.textlength(label, font = POSSESS) // 2, y + 12), label, font = POSSESS, fill = TEXT)
             if show: 
                 if owned: 
-                    t = "구매 완료"
+                    t = "품절"
                     f = KO
                 else: 
                     t = price

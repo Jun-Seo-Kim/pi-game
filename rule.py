@@ -4,7 +4,7 @@ def start_con():    #시작 상태
     return {
         "grid": config.GRID_S,
         "money": 0,
-        "debt": 70000,
+        "debt": 1000000,
         "day_n": 1,
         "mode": "field",
         "cursor": (0, 0),
@@ -18,7 +18,8 @@ def start_con():    #시작 상태
         "watering": [[False] * 6 for _ in range(6)],
         "harvest": [[0] * 6 for _ in range(6)], #수확일수
         "crop_seed": 0, #씨앗 칸에서 작물 고르기
-        "store_cursor": (0, 0)
+        "store_cursor": (0, 0),
+        "bucket_use": 0,
     }
 
 def last_tool(state):  # 양동이 구매 했으면 마지막 칸 장비가 양동이, 미구매시 물뿌리개임. 
@@ -138,25 +139,36 @@ def button_b(state):  #장비 고르기
         
         elif tool == 1:  #땅에 씨앗 씸기
             c = state["selected_crop"]
-            if state["ground"][row][col] == config.G_TILLED and state["seed"][c] > 0:
-                state["ground"][row][col] = config.G_SEED
-                state["crop"][row][col] = c
-                state["seed"][c] = state["seed"][c] - 1
+            r = min(config.SEED_SPREAD[c], state["grid"]) #한 번에 씨 뿌리는 칸 수
+            s = max(0, min(col, state["grid"] - r))
+            for col in range(s, s + r):
+                if state["ground"][row][col] == config.G_TILLED and state["seed"][c] > 0:
+                    state["ground"][row][col] = config.G_SEED
+                    state["crop"][row][col] = c
+                    state["seed"][c] = state["seed"][c] - 1
 
         elif tool == 2: #물 뿌리기
             if state["ground"][row][col] == config.G_SEED:
                 state["watering"][row][col] = True
 
-        elif tool == 3: #양동이, 밭 어느 칸을 눌러도 좌측 상단부터 nxn 물 뿌려짐. 
-            n = min(state["bucket"], state["grid"])
-            for r in range(n):
-                for c in range(n):
-                    if state["ground"][r][c] != config.G_NONE:
-                        state["watering"][r][c] = True
+        elif tool == 3: #양동이 누른 칸 기준 nxn 물 뿌려짐, 하루에 한 번 사용 가능(장비 업그레이드 유도) 
+           if state["bucket_use"] < config.BUCKET_LIMIT:
+                n = min(state["bucket"], state["grid"])
+                top = max(0, min(row - n // 2, state["grid"] - n))
+                left = max(0, min(col - n // 2, state["grid"] - n))
+
+                for r in range(top, top + n):
+                    for c in range(left, left + n):
+                        if state["ground"][r][c] != config.G_NONE:
+                            state["watering"][r][c] = True
+                state["bucket_use"] += 1    
 
 def next_day(state): #침대버튼, 다음날 이동
+    planted = False #씨앗 안 심어져 있음
     for row in range(config.GRID_E):
         for col in range(config.GRID_E):
+            if state["ground"][row][col] == config.G_SEED:
+                planted = True 
             if state["ground"][row][col] == config.G_SEED and state["watering"][row][col]:
                 state["harvest"][row][col] += 1
                 c = state["crop"][row][col]
@@ -166,6 +178,10 @@ def next_day(state): #침대버튼, 다음날 이동
                     state["crop"][row][col] = None
                     state["harvest"][row][col] = 0
             state["watering"][row][col] = False #다음 날로 이동하면 물 다시 줘야하는 상태(씨앗 심은 상태까진 유지)
+
+    if not planted and sum(state["seed"]) == 0 and state["money"] < config.SEED_PRICE[0]: #씨앗 없고 감자 씨앗 살 돈도 없는 상태, 다음 날 이동할 때 마다 2원씩 들어옴.
+        state["money"] += config.IDLE_PRICE 
+    state["bucket_use"] = 0
     state["day_n"] += 1
 
 def buy(state): #물건 구매
@@ -184,12 +200,6 @@ def buy(state): #물건 구매
         if state["grid"] < size and state ["money"] >= price:
             state["money"] -= price
             state["grid"] = size
-            
-            for r in range(config.GRID_E): # 밭 확장시 갈아둔 땅 초기화
-                for c in range(config.GRID_E):
-                    if state["ground"][r][c] == config.G_TILLED:
-                        state["ground"][r][c] = config.G_NONE
-                        state["watering"][r][c] = False
 
     else: #양동이
         size = 4 + col
