@@ -194,6 +194,20 @@ def seed_display(img, d, state):  #씨앗 장비창에서 심을 작물 고르�
         if i == state["crop_seed"]:  #노랑 테두리
             draw_cursor(d, x, y, x + 35, y + 35, SELECT, 2)
 
+def store_info(state):
+    row, col = state["store_cursor"]
+    if row == 0: #씨앗
+        return [config.CROP_LIST[col] + "씨앗",
+                "수확일 수:" + str(config.CROP_DAYS[col]) + "일  판매금:" + str(config.CROP_PRICE[col]) + "원"]
+
+    if row == 1: #밭
+        return ["구매 시 " + config.CROP_LIST[col + 1] + " 씨앗", "잠금해제"]
+
+    if row == 2: #양동이
+        n = 4 + col
+        return [str(n) + "x" + str(n) + "칸 한 번에 물 주기",
+                "하루에 한 번 사용 가능"]
+    
 def store_display(img, d, state):  #상점
     d.rectangle((0, 0, W, H), fill = BACKGROUND)
     topbar_display(d, state["money"], state["debt"])
@@ -245,9 +259,16 @@ def store_display(img, d, state):  #상점
                 d.text((x + 18 - d.textlength(t, font = f) // 2, y + 37), t, font = f, fill = TEXT)
             if(row, col) == (r_cursor, c_cursor):
                 draw_cursor(d, x, y, x + 35, y + 35)
-        msg = "조이스틱중앙: 정보  #5: 닫기  #6: 구매"
-        d.text(((W - d.textlength(msg, font = KO)) // 2, 214), msg, font = KO, fill = TEXT)
+        lines = store_info(state)
+        d.rectangle((0, 194, W, H), fill = (0, 0, 0))   #아래 검은 띠
+        y = 197
+        for line in lines:
+            d.text((8, y), line, font = KO, fill = (255, 255, 255))
+            y += 14
 
+        msg = "#5: 닫기   #6: 구매"
+        d.text(((W - d.textlength(msg, font = KO)) // 2, 225), msg, font = KO, fill = (200, 200, 200))
+    
 def rightside_display(img, d, tool_cursor):  #오른쪽 공백
     cx = W - SIDE // 2 
     store = TOP_FIELD + 40    #상점 
@@ -331,7 +352,3 @@ def  field_display(state):  #한 곳에 정리
         store_display(img, d, state)
 
     return img
-
-
-
-

@@ -3,7 +3,7 @@ import config
 def start_con():    #시작 상태
     return {
         "grid": config.GRID_S,
-        "money": 100001,
+        "money": 0,
         "debt": 100000,
         "day_n": 1,
         "mode": "title",
@@ -83,7 +83,7 @@ def joystick(state, key):   #조이스틱 조작
         elif key == "right":
             col = min(col + 1, store_cols(state, row) - 1)
         col = min(col, store_cols(state, row) - 1)
-        state["store_cursor"] = (row, col       )
+        state["store_cursor"] = (row, col)
     
     else: #심을 씨앗 고르기
         c = state["crop_seed"]
@@ -98,6 +98,7 @@ def button_a(state):  #밭 / 장비창 전환
         return
     
     if state["mode"] == "store":
+        state["info"] = False
         state["mode"] = "tools"
         return
         
