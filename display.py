@@ -198,7 +198,7 @@ def store_info(state):
     row, col = state["store_cursor"]
     if row == 0: #씨앗
         return [config.CROP_LIST[col] + "씨앗",
-                "수확일 수:" + str(config.CROP_DAYS[col]) + "일  판매금:" + str(config.CROP_PRICE[col]) + "원"]
+                 "판매금:" + str(config.CROP_PRICE[col]) + "원"]
 
     if row == 1: #밭
         return ["구매 시 " + config.CROP_LIST[col + 1] + " 씨앗", "잠금해제"]

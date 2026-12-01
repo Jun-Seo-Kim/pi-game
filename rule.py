@@ -21,6 +21,7 @@ def start_con():    #시작 상태
         "store_cursor": (0, 0),
         "bucket_use": 0,
         "page": 0,
+        "keys": [], #최근에 누른 키 확인
     }
 
 def last_tool(state):  # 양동이 구매 했으면 마지막 칸 장비가 양동이, 미구매시 물뿌리개임. 

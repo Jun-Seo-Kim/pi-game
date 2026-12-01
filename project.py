@@ -29,7 +29,7 @@ while True:
         if state["page"] == 0:
             img = display.text_display([str(state["day_n"]) + "일 만에", "빚을 청산했다!"])
         else:
-            img = display.text_display(["True Ending:", "성실한 농부"], "B: 처음 화면으로")
+            img = display.text_display(["The End"], "B: 처음 화면으로")
     else:
         img = display.field_display(state)
 
