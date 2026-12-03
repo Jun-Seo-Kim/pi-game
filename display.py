@@ -184,11 +184,10 @@ def seed_display(img, d, state):  #씨앗 장비창에서 심을 작물 고르�
     for i in range(4):
         x = SIDE + i * 40 + 2
         d.rectangle((x, y, x + 35, y + 35), fill = EQUIP)
-        if state["grid"] >= config.CROP_UNLOCK[i]:  #특정 작물 상점에 뜨면 같이 그 칸에 나타남
-            icon = ICONS[crops[i]]
-            img.paste(icon, (x + 10, y + 2), icon)
-            n = str(state["seed"][i])
-            d.text((x + 18 - d.textlength(n, font = POSSESS) // 2, y + 18), n, font = POSSESS, fill = TEXT)
+        icon = ICONS[crops[i]]
+        img.paste(icon, (x + 10, y + 2), icon)
+        n = str(state["seed"][i])
+        d.text((x + 18 - d.textlength(n, font = POSSESS) // 2, y + 18), n, font = POSSESS, fill = TEXT)
         if i == state["selected_crop"]:  #초록 테두리
             draw_cursor(d, x, y, x + 35, y + 35, CHOOSE, 1)
         if i == state["crop_seed"]:  #노랑 테두리
@@ -197,11 +196,14 @@ def seed_display(img, d, state):  #씨앗 장비창에서 심을 작물 고르�
 def store_info(state):
     row, col = state["store_cursor"]
     if row == 0: #씨앗
-        return [config.CROP_LIST[col] + "씨앗",
-                 "판매금:" + str(config.CROP_PRICE[col]) + "원"]
+        line = ""
+        for w in range(3):
+            line = line + config.WEATHER_LIST[w] + " x" + str(config.CROP_ADJUST[col][w]) + " "
+        return [config.CROP_LIST[col] + "씨앗", line]
 
     if row == 1: #밭
-        return ["구매 시 " + config.CROP_LIST[col + 1] + " 씨앗", "잠금해제"]
+        n = config.GRID_S + 1 + col
+        return ["구매 시 " + str(n) + "x" + str(n) + "칸으로", "확장"]
 
     if row == 2: #양동이
         n = 4 + col
@@ -225,7 +227,8 @@ def store_display(img, d, state):  #상점
             owned = False
             show = True
             if row == 0:
-                show = state["grid"] >= config.CROP_UNLOCK[col]
+                icon = ICONS["seed" + str(col)]
+                price = str(config.SEED_PRICE[col])
                 if show:
                     icon = ICONS["seed" + str(col)]
                     price = str(config.SEED_PRICE[col])

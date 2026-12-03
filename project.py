@@ -16,8 +16,6 @@ while True:
         rule.button_a(state)
     elif key == "b":
         rule.button_b(state)
-    elif key == "center":
-        rule.button_center(state)
 
     if state["mode"] == "title":
         img = display.title_display()

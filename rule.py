@@ -1,4 +1,5 @@
 import config
+import random
 
 def start_con():    #시작 상태
     return {
@@ -14,7 +15,9 @@ def start_con():    #시작 상태
         "ground": [[config.G_NONE] * config.GRID_E for _ in range(config.GRID_E)], #땅 
         "crop": [[None] * config.GRID_E for _ in range(config.GRID_E)], #작물
         "selected_crop": 0, #시작 작물(감자)
-        "seed": [9, 0, 0, 0], #시작 작물 개수 
+        "seed": [9, 9, 9, 9], #시작 작물 개수 
+        "weather": random.randint(0, 2),
+        "gain": 0,
         "watering": [[False] * 6 for _ in range(6)],
         "harvest": [[0] * 6 for _ in range(6)], #수확일수
         "crop_seed": 0, #씨앗 칸에서 작물 고르기
@@ -29,12 +32,11 @@ def last_tool(state):  # 양동이 구매 했으면 마지막 칸 장비가 양�
         return 3
     return 2 
 
-def crop_unlocked(state, c): #작물 해금 규칙
-    return state["grid"] >= config.CROP_UNLOCK[c]
-
 def store_cols(state, row):
     if row == 0:
-        return state["grid"] - config.GRID_S + 1
+        return 4
+    if row == 1:
+        return 2
     return 3
 
 def joystick(state, key):   #조이스틱 조작
@@ -99,7 +101,6 @@ def button_a(state):  #밭 / 장비창 전환
         return
     
     if state["mode"] == "store":
-        state["info"] = False
         state["mode"] = "tools"
         return
         
@@ -153,10 +154,8 @@ def button_b(state):
             state["store_cursor"] = (0, 0)
 
     elif state["mode"] == "crop":
-        c = state["crop_seed"]
-        if crop_unlocked(state, c):  #해금 안 한 작물 선택 못하게 함
-            state["selected_crop"] = c
-            state["mode"] = "field"
+        state["selected_crop"] = state["crop_seed"]
+        state["mode"] = "field"
 
     elif state["mode"] == "store":
         buy(state)
@@ -171,12 +170,10 @@ def button_b(state):
         
         elif tool == 1:  #땅에 씨앗 씸기
             c = state["selected_crop"]
-            r = min(config.SEED_SPREAD[c], state["grid"]) #한 번에 씨 뿌리는 칸 수
-            s = max(0, min(col, state["grid"] - r))
-            for col in range(s, s + r):
-                if state["ground"][row][col] == config.G_TILLED and state["seed"][c] > 0:
-                    state["ground"][row][col] = config.G_SEED
-                    state["crop"][row][col] = c
+            for i in range(col + 1):
+                if state["ground"][row][i] == config.G_TILLED and state["seed"][c] > 0:
+                    state["ground"][row][i] = config.G_SEED
+                    state["crop"][row][i] = c
                     state["seed"][c] = state["seed"][c] - 1
 
         elif tool == 2: #물 뿌리기
@@ -196,12 +193,12 @@ def button_b(state):
                 state["bucket_use"] += 1    
 
 def next_day(state): #침대버튼, 다음날 이동
-    print(state["money"], state["debt"], state["mode"])
     if state["money"] >= state["debt"]: #엔딩조건
         state["mode"] =  "ending"
         state["page"] = 0
         return
 
+    state["gain"] = 0
     planted = False #씨앗 안 심어져 있음
     for row in range(config.GRID_E):
         for col in range(config.GRID_E):
@@ -211,7 +208,9 @@ def next_day(state): #침대버튼, 다음날 이동
                 state["harvest"][row][col] += 1
                 c = state["crop"][row][col]
                 if state["harvest"][row][col] >= config.CROP_DAYS[c]:
-                    state["money"] += config.CROP_PRICE[c]
+                    income = round(config.CROP_PRICE[c] * config.CROP_ADJUST[c][state["weather"]])
+                    state["money"] += income
+                    state["gain"] += income
                     state["ground"][row][col] = config.G_TILLED
                     state["crop"][row][col] = None
                     state["harvest"][row][col] = 0
@@ -220,6 +219,7 @@ def next_day(state): #침대버튼, 다음날 이동
     if not planted and sum(state["seed"]) == 0 and state["money"] < config.SEED_PRICE[0]: #씨앗 없고 감자 씨앗 살 돈도 없는 상태, 다음 날 이동할 때 마다 2원씩 들어옴.
         state["money"] += config.IDLE_PRICE 
     state["bucket_use"] = 0
+    state["weather"] = random.randint(0, 2)
     state["day_n"] += 1
 
 def buy(state): #물건 구매
@@ -232,7 +232,7 @@ def buy(state): #물건 구매
             state["seed"][col] += 1
 
     elif row == 1: #밭
-        size = 4 + col
+        size = config.GRID_S + 1 + col
         price = config.GRID_PRICE[col]
 
         if state["grid"] < size and state ["money"] >= price:
