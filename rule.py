@@ -1,5 +1,6 @@
 import config
 import random
+import time
 
 def start_con():    #시작 상태
     return {
@@ -15,9 +16,11 @@ def start_con():    #시작 상태
         "ground": [[config.G_NONE] * config.GRID_E for _ in range(config.GRID_E)], #땅 
         "crop": [[None] * config.GRID_E for _ in range(config.GRID_E)], #작물
         "selected_crop": 0, #시작 작물(감자)
-        "seed": [9, 9, 9, 9], #시작 작물 개수 
+        "seed": [4, 4, 4, 4], #시작 작물 개수 
         "weather": random.randint(0, 2),
-        "gain": 0,
+        "report": [0, 0, 0, 0],
+        "yes_weather": 0,
+        "show_profit": False, #수익금 및 배율 표시 
         "watering": [[False] * 6 for _ in range(6)],
         "harvest": [[0] * 6 for _ in range(6)], #수확일수
         "crop_seed": 0, #씨앗 칸에서 작물 고르기
@@ -40,6 +43,8 @@ def store_cols(state, row):
     return 3
 
 def joystick(state, key):   #조이스틱 조작
+    if state["show_profit"]:
+        return
     if state["mode"] in ("title", "prologue", "operate", "ending"):
         return
     if state["mode"] == "field":
@@ -97,6 +102,8 @@ def joystick(state, key):   #조이스틱 조작
         state["crop_seed"] = c
 
 def button_a(state):  #밭 / 장비창 전환
+    if state["show_profit"]:
+        return
     if state["mode"] in ("title", "prologue", "operate", "ending"):
         return
     
@@ -111,6 +118,9 @@ def button_a(state):  #밭 / 장비창 전환
         state["mode"] = "field"
 
 def button_b(state):  
+    if state["show_profit"]:   #수익 팝업 닫기
+        state["show_profit"] = False
+        return
     if state["mode"] == "title":
         state["mode"] = "prologue"
         state["page"] = 0
@@ -198,7 +208,7 @@ def next_day(state): #침대버튼, 다음날 이동
         state["page"] = 0
         return
 
-    state["gain"] = 0
+    state["report"] = [0, 0, 0, 0]   #수익 기록 초기화
     planted = False #씨앗 안 심어져 있음
     for row in range(config.GRID_E):
         for col in range(config.GRID_E):
@@ -210,7 +220,7 @@ def next_day(state): #침대버튼, 다음날 이동
                 if state["harvest"][row][col] >= config.CROP_DAYS[c]:
                     income = round(config.CROP_PRICE[c] * config.CROP_ADJUST[c][state["weather"]])
                     state["money"] += income
-                    state["gain"] += income
+                    state["report"][c] += income
                     state["ground"][row][col] = config.G_TILLED
                     state["crop"][row][col] = None
                     state["harvest"][row][col] = 0
@@ -219,7 +229,9 @@ def next_day(state): #침대버튼, 다음날 이동
     if not planted and sum(state["seed"]) == 0 and state["money"] < config.SEED_PRICE[0]: #씨앗 없고 감자 씨앗 살 돈도 없는 상태, 다음 날 이동할 때 마다 2원씩 들어옴.
         state["money"] += config.IDLE_PRICE 
     state["bucket_use"] = 0
-    state["weather"] = random.randint(0, 2)
+    state["yes_weather"] = state["weather"]   #오늘 날씨를 기억해 둠
+    state["weather"] = random.randint(0, 2)   #내일 날씨는 수확 계산 뒤에 뽑음
+    state["show_profit"] = sum(state["report"]) > 0  #수익금 팝업
     state["day_n"] += 1
 
 def buy(state): #물건 구매

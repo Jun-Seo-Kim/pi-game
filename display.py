@@ -3,6 +3,7 @@ from PIL import Image, ImageDraw, ImageFont # ImageFont: 기본 글꼴 가독성
 from adafruit_rgb_display import st7789
 import config
 import os
+import time
 
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14)
 POSSESS = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11) #소지한 씨앗 개수 표시
@@ -107,6 +108,9 @@ ICONS = {
     "seed1": load_icon("shop_seed_straw"),
     "seed2": load_icon("shop_seed_corn"),
     "seed3": load_icon("shop_seed_muscat"),
+    "weather0": load_icon("weather_sun"),
+    "weather1": load_icon("weather_cloudy"),
+    "weather2": load_icon("weather_rainy"),
 }
 
 W = H = 240
@@ -196,10 +200,7 @@ def seed_display(img, d, state):  #씨앗 장비창에서 심을 작물 고르�
 def store_info(state):
     row, col = state["store_cursor"]
     if row == 0: #씨앗
-        line = ""
-        for w in range(3):
-            line = line + config.WEATHER_LIST[w] + " x" + str(config.CROP_ADJUST[col][w]) + " "
-        return [config.CROP_LIST[col] + "씨앗", line]
+        return [config.CROP_LIST[col] + " 씨앗", "판매가: " + str(config.CROP_PRICE[col]) + "원"]
 
     if row == 1: #밭
         n = config.GRID_S + 1 + col
@@ -215,7 +216,7 @@ def store_display(img, d, state):  #상점
     topbar_display(d, state["money"], state["debt"])
     r_cursor, c_cursor = state["store_cursor"]
     for row in range(3):
-        n = 4 if row == 0 else 3
+        n = [4, 2, 3][row]
         y = 34 + row * 54
         names = ["씨앗:", "밭:", "양동이:"]
         d.text((2, y + 10), names[row], font = LABEL, fill = TEXT) #폰트 크기 키움
@@ -229,15 +230,14 @@ def store_display(img, d, state):  #상점
             if row == 0:
                 icon = ICONS["seed" + str(col)]
                 price = str(config.SEED_PRICE[col])
-                if show:
-                    icon = ICONS["seed" + str(col)]
-                    price = str(config.SEED_PRICE[col])
-
+        
             elif row == 1:
                 size = 4 + col
+                size = config.GRID_S + 1 + col
                 label = str(size) + "x" + str(size)
                 price = str(config.GRID_PRICE[col])
                 owned = state["grid"] >= size
+
             else: 
                 size = 4 + col
                 icon = ICONS["bucket" + str(col + 1)]
@@ -304,6 +304,36 @@ def leftside_display(d, day_n):    #왼쪽 공백
     x = (SIDE - d.textlength(num, font = FONT)) // 2
     d.text((x, top + 2 * day_gap + num_gap), num, font = FONT, fill = TEXT)
 
+def weather_display(img, d, weather):  #DAY 아래에 날씨 아이콘
+    cx = SIDE // 2
+    icon = ICONS["weather" + str(weather)]
+    img.paste(icon, (cx - icon.width // 2, 149), icon)
+
+    name = config.WEATHER_LIST[weather]
+    d.text((cx - d.textlength(name, font = KO) // 2, 178), name, font = KO, fill = TEXT)
+
+def profit_display(d, state):
+    if not state["show_profit"]:
+        return
+
+    rows = []
+    for c in range(4):
+        if state["report"][c] > 0:
+            mult = config.CROP_ADJUST[c][state["yes_weather"]]
+            rows.append(config.CROP_LIST[c] + " x" + str(mult) + " =" + str(state["report"][c]) +" 원)")
+    if not rows: 
+        return
+
+    h = 24  + len(rows) * 16
+    y0 = (H - h) // 2
+    d.rectangle((20, y0, W - 20, y0 + h), fill = (0, 0, 0), outline = SELECT)
+    d.text((28, y0 + 5), "수익:", font = KO, fill = TEXT)
+    y = y0 + 22
+    for row in rows:
+        d.text((28, y), row, font = KO, fill = TEXT)
+        y += 16
+    d.text((W - 28 - d.textlength("B: 닫기", font = KO), y0 + h - 16), "B: 닫기", font = KO, fill = (160, 160, 160))
+
 def  field_display(state):  #한 곳에 정리
     grid = state["grid"]
     if state["mode"] == "field":
@@ -345,6 +375,7 @@ def  field_display(state):  #한 곳에 정리
     
     topbar_display(d, state["money"], state["debt"])
     leftside_display(d, state["day_n"])
+    weather_display(img, d, state["weather"])
     bottom_display(img, d, tool_cursor, state["selected_tool"], state["bucket"], state["seed"][state["selected_crop"]], state["selected_crop"])
     rightside_display(img, d, tool_cursor)
 
@@ -353,5 +384,8 @@ def  field_display(state):  #한 곳에 정리
 
     if state["mode"] == "store":
         store_display(img, d, state)
+
+    if state["mode"] in ("field", "tools"):
+        profit_display(d, state)
 
     return img
