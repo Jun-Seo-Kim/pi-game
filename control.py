@@ -1,4 +1,3 @@
-import time
 import board, digitalio
 
 PINS = {

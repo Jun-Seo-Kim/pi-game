@@ -1,6 +1,5 @@
 import config
 import random
-import time
 
 def start_con():    #시작 상태
     return {
@@ -16,7 +15,7 @@ def start_con():    #시작 상태
         "ground": [[config.G_NONE] * config.GRID_E for _ in range(config.GRID_E)], #땅 
         "crop": [[None] * config.GRID_E for _ in range(config.GRID_E)], #작물
         "selected_crop": 0, #시작 작물(감자)
-        "seed": [4, 4, 4, 4], #시작 작물 개수 
+        "seed": [16, 0, 0, 0], #시작 작물 개수 
         "weather": random.randint(0, 2),
         "report": [0, 0, 0, 0],
         "yes_weather": 0,
@@ -218,7 +217,7 @@ def next_day(state): #침대버튼, 다음날 이동
                 state["harvest"][row][col] += 1
                 c = state["crop"][row][col]
                 if state["harvest"][row][col] >= config.CROP_DAYS[c]:
-                    income = round(config.CROP_PRICE[c] * config.CROP_ADJUST[c][state["weather"]])
+                    income = round(config.CROP_PRICE[c] * config.CROP_ADJUST[c][state["weather"]]) #판매가*날씨배율
                     state["money"] += income
                     state["report"][c] += income
                     state["ground"][row][col] = config.G_TILLED

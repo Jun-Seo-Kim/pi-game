@@ -3,7 +3,6 @@ from PIL import Image, ImageDraw, ImageFont # ImageFont: 기본 글꼴 가독성
 from adafruit_rgb_display import st7789
 import config
 import os
-import time
 
 FONT = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 14)
 POSSESS = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11) #소지한 씨앗 개수 표시
